@@ -28,8 +28,8 @@ world((0.01, 0.012, 0.02), (0.015, 0.015, 0.025), (0.02, 0.016, 0.016), 0.4)
 def glass_mat():
     """Clear glass as a fresnel-weighted transparent surface: faint face-on, bright at the rim, and it lets light through."""
     m = mat('glass', (1, 1, 1), 0.02); nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.25
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.05; mr.inputs['To Max'].default_value = 0.55
+    lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.15
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.02; mr.inputs['To Max'].default_value = 0.4
     nt.links.new(lw.outputs['Facing'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], b.inputs['Alpha'])
     return m
 
@@ -37,7 +37,7 @@ def glass_mat():
 GLASS = glass_mat()
 
 # the room: walnut table, deep red wall, a night window, fairy lights
-box((14, 7, 0.1), (0, 1.5, -0.05), WOOD)
+box((16, 14, 0.1), (0, -2.0, -0.05), WOOD)
 box((16, 0.2, 9), (0, 4.6, 3.5), WALL)
 box((1.8, 0.05, 2.4), (-1.9, 4.48, 2.5), NIGHT)
 for x in (-2.85, -1.9, -0.95): box((0.08, 0.08, 2.5), (x, 4.44, 2.5), FRAME)
@@ -83,8 +83,8 @@ def house(x, y, w, d, h, rz=0.0, steeple=False):
     ps.append(box((w, d, h), (0, 0, h / 2), CHALK))
     pitch = math.radians(38); rl = (w / 2) / math.cos(pitch) + 0.015
     for sx in (-1, 1):
-        ps.append(box((rl, d + 0.03, 0.018), (sx * w / 4, 0, h + (w / 4) * math.tan(pitch)), ROOF, rot=(0, -sx * pitch, 0)))
-        ps.append(box((rl * 0.9, d + 0.035, 0.012), (sx * w / 4, 0, h + (w / 4) * math.tan(pitch) + 0.014), SNOW, rot=(0, -sx * pitch, 0)))
+        ps.append(box((rl, d + 0.03, 0.018), (sx * w / 4, 0, h + (w / 4) * math.tan(pitch)), ROOF, rot=(0, sx * pitch, 0)))
+        ps.append(box((rl * 0.9, d + 0.035, 0.012), (sx * w / 4, 0, h + (w / 4) * math.tan(pitch) + 0.014), SNOW, rot=(0, sx * pitch, 0)))
     tri = extrude_outline([(-w / 2, h), (w / 2, h), (0, h + (w / 2) * math.tan(pitch))], d * 0.98, CHALK); tri.location = (0, -d * 0.49, 0); ps.append(tri)
     for sx in (-1, 1):
         for k in range(2 if d > 0.18 else 1):
@@ -121,12 +121,12 @@ while placed < 30:
 for y in (-0.55, -0.33, -0.11):
     for sx in (-1, 1):
         x = sx * 0.1; z = gz(x, y)
-        cyl(0.005, 0.12, (x, y, z + 0.06), GOLD, v=6); sph(0.012, (x, y, z + 0.125), BULB, seg=8)
+        cyl(0.004, 0.12, (x, y, z + 0.06), GOLD, v=6); sph(0.008, (x, y, z + 0.124), BULB, seg=8)
     light('POINT', (0, y, gz(0, y) + 0.13), 0.35, (1.0, 0.7, 0.36), 0.02)
 
 flakes = []
-f0 = sph(0.005, (0, 0, -9), FLAKE, seg=6)
-while len(flakes) < 320:
+f0 = sph(0.0035, (0, 0, -9), FLAKE, seg=6)
+while len(flakes) < 260:
     x, y, z = random.uniform(-0.55, 0.55), random.uniform(-0.55, 0.55), random.uniform(0.8, 1.95)
     if math.hypot(x, y) > 0.55: continue
     if abs(x) < 0.07 and y < -0.2 and z < 1.2: continue

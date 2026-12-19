@@ -90,7 +90,9 @@ def light(kind, loc, energy, color=(1, .7, .4), size=0.3):
     l = bpy.data.lights.new('l', kind); l.energy = energy; l.color = color
     if kind in ('POINT', 'SPOT'): l.shadow_soft_size = size
     if kind == 'SUN': l.angle = size
-    o = bpy.data.objects.new('l', l); o.location = loc; sc.collection.objects.link(o); return o
+    o = bpy.data.objects.new('l', l); o.location = loc; sc.collection.objects.link(o)
+    o.visible_camera = False                                       # lights light the scene; they never show up as glowing blobs
+    return o
 
 
 def world(top, mid, hor, strength=0.9, z0=0.47, z1=0.62, z2=0.85):

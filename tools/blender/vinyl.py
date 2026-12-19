@@ -104,7 +104,9 @@ cd.dof.aperture_fstop = 2.0
 S = stylus
 # a soft panel low beyond the record, hidden from the camera: its reflection rakes across the grooves in the close-up
 gl = light('AREA', S + Vector((3.0, 1.4, 0.35)), 160, (1.0, 0.82, 0.62), 1.6)
-gl.rotation_euler = (Vector((S.x - 0.2, S.y - 0.1, 0.0)) - gl.location).to_track_quat('-Z', 'Y').to_euler(); gl.visible_camera = False
+gl.rotation_euler = (Vector((S.x - 0.2, S.y - 0.1, 0.0)) - gl.location).to_track_quat('-Z', 'Y').to_euler()
+gl2 = light('AREA', S + Vector((2.0, 0.9, 1.3)), 110, (1.0, 0.8, 0.6), 2.4)
+gl2.rotation_euler = (Vector((S.x - 0.4, S.y - 0.2, 0.0)) - gl2.location).to_track_quat('-Z', 'Y').to_euler()
 K = [(0.00, (S.x - 0.55, S.y - 0.25, 0.06), (S.x + 0.1, S.y + 0.05, 0.03)),
      (0.22, (S.x - 0.75, S.y - 0.55, 0.12), (S.x, S.y, 0.04)),
      (0.55, (-0.8, -2.6, 0.9), (0.3, -0.2, 0.0)),
