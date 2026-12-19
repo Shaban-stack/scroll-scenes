@@ -7,12 +7,19 @@ from kit import *
 
 
 def vinyl_mat():
-    m = mat('vinyl', (0.012, 0.012, 0.014), 0.22); nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    tc = nt.nodes.new('ShaderNodeTexCoord'); w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'RINGS'; w.inputs['Scale'].default_value = 60; w.inputs['Distortion'].default_value = 0.4
+    """Black vinyl with visible grooves: fine rings drive bump and alternate the gloss; a few wide smooth bands mark the tracks."""
+    m = mat('vinyl', (0.010, 0.010, 0.012), 0.2); nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    w = nt.nodes.new('ShaderNodeTexWave'); w.wave_type = 'RINGS'; w.inputs['Scale'].default_value = 140; w.inputs['Distortion'].default_value = 0.0
     nt.links.new(tc.outputs['Object'], w.inputs['Vector'])
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.25; bp.inputs['Distance'].default_value = 0.002
-    nt.links.new(w.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
-    b.inputs['Anisotropic'].default_value = 0.8
+    trk = nt.nodes.new('ShaderNodeTexWave'); trk.wave_type = 'RINGS'; trk.inputs['Scale'].default_value = 4.5; trk.wave_profile = 'SAW'
+    nt.links.new(tc.outputs['Object'], trk.inputs['Vector'])
+    gate = nt.nodes.new('ShaderNodeMath'); gate.operation = 'GREATER_THAN'; gate.inputs[1].default_value = 0.06; nt.links.new(trk.outputs['Fac'], gate.inputs[0])
+    g = nt.nodes.new('ShaderNodeMath'); g.operation = 'MULTIPLY'; nt.links.new(w.outputs['Fac'], g.inputs[0]); nt.links.new(gate.outputs['Value'], g.inputs[1])
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.9; bp.inputs['Distance'].default_value = 0.01
+    nt.links.new(g.outputs['Value'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+    rr = nt.nodes.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.12; rr.inputs['To Max'].default_value = 0.42
+    nt.links.new(g.outputs['Value'], rr.inputs['Value']); nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
     return m
 
 
@@ -24,7 +31,7 @@ CHROME = mat('chrome', (0.85, 0.86, 0.9), 0.12, 1.0)
 WOOD = bumpy(mat('wood', (0.30, 0.15, 0.07), 0.45), 3, 0.05, (0.22, 0.10, 0.05), 6)
 WOOD2 = bumpy(mat('wood2', (0.42, 0.22, 0.10), 0.5), 3, 0.05, (0.30, 0.15, 0.07), 6)
 FELT = mat('felt', (0.05, 0.05, 0.05), 0.95)
-WALL = bumpy(mat('wall', (0.32, 0.12, 0.08), 0.9), 4, 0.1, (0.25, 0.09, 0.06), 3)
+WALL = bumpy(mat('wall', (0.03, 0.13, 0.14), 0.9), 4, 0.1, (0.02, 0.10, 0.11), 3)
 RUG = bumpy(mat('rug', (0.55, 0.32, 0.12), 0.95), 50, 0.2, (0.45, 0.10, 0.08), 3)
 SLEEVES = [mat('s%d' % i, c, 0.5) for i, c in enumerate([(0.85, 0.45, 0.10), (0.10, 0.35, 0.45), (0.80, 0.70, 0.55), (0.55, 0.12, 0.20), (0.20, 0.45, 0.30)])]
 SHADE = mat('shade', (0.95, 0.75, 0.45), 0.6, emit=(1.0, 0.65, 0.30), estr=3)
@@ -70,7 +77,7 @@ box((5.0, 0.1, 3.4), (2.5, 3.0, 3.0), NIGHT)
 for x in (0.0, 2.5, 5.0): box((0.12, 0.2, 3.5), (x, 2.95, 3.0), WOOD)
 for z in (1.3, 4.7): box((5.2, 0.2, 0.12), (2.5, 2.95, z), WOOD)
 for i in range(160):
-    sph(random.uniform(0.02, 0.05), (random.uniform(0.1, 4.9), 3.05 + random.uniform(0, 0.02), random.uniform(1.4, 2.9) + (0.6 if random.random() < 0.2 else 0)), CITY[i % 3], seg=4)
+    sph(random.uniform(0.02, 0.05), (random.uniform(0.1, 4.9), 2.93 - random.uniform(0, 0.02), random.uniform(1.4, 2.9) + (0.6 if random.random() < 0.2 else 0)), CITY[i % 3], seg=4)
 # lamp
 cyl(0.35, 0.08, (-2.9, 1.2, -0.63), GOLD, v=24); cyl(0.04, 2.2, (-2.9, 1.2, 0.5), GOLD, v=8)
 cone(0.9, 0.9, (-2.9, 1.2, 1.9), SHADE, v=32, r2=0.45)
@@ -89,7 +96,7 @@ for k in range(18):
 for s in range(3):
     for j in range(40):
         u = j / 39; x = lerp(-7, 6, u); sph(0.04, (x, 3.0, 6.0 - s * 0.5 - 0.6 * math.sin(math.pi * ((u * 3) % 1))), FAIRY, seg=6)
-key = light('AREA', (3, -4, 4), 260, (1.0, 0.86, 0.7), 3); key.rotation_euler = (math.radians(50), 0, math.radians(35))
+key = light('AREA', (3, -4, 4), 320, (1.0, 0.86, 0.7), 3); key.rotation_euler = (math.radians(50), 0, math.radians(35))
 rim = light('AREA', (-2, 3, 1.5), 120, (1.0, 0.6, 0.35), 2); rim.rotation_euler = (math.radians(-70), 0, math.radians(200))
 cd.dof.aperture_fstop = 2.0
 
@@ -108,7 +115,7 @@ def path(t):
 def animate(t, p, l):
     REC.rotation_euler = (0, 0, -t * 2 * math.pi * 3.0)
     cd.dof.focus_distance = (Vector(S) - p).length if t < 0.5 else lerp((Vector(S) - p).length, (l - p).length, sm((t - 0.5) / 0.5))
-    cd.dof.aperture_fstop = lerp(1.4, 2.8, sm(t))
+    cd.dof.aperture_fstop = lerp(3.2, 4.0, sm(t))
 
 
 run(path, animate, glare=0.6, threshold=0.9)
