@@ -113,7 +113,8 @@ for k in range(140):
     sph(0.025, (OFF.x + r * math.cos(a), 13.0, OFF.z + 2.6 + r * math.sin(a)), STEEL, seg=4)
 # the heart of it: two gold rings, warm glow behind
 HY = 15.5
-torus(0.75, 0.11, (OFF.x - 0.38, HY, OFF.z), GOLD, rot=(0, 0, 0.25)); torus(0.75, 0.11, (OFF.x + 0.38, HY, OFF.z), GOLD, rot=(math.pi / 2, 0, -0.25))
+for _r in (torus(0.75, 0.11, (OFF.x - 0.38, HY, OFF.z), GOLD, rot=(0.35, 0, 0.25)), torus(0.75, 0.11, (OFF.x + 0.38, HY, OFF.z), GOLD, rot=(math.pi / 2 - 0.7, 0.2, -0.25))):
+    _r.modifiers.new('s', 'SUBSURF').levels = 2; smooth(_r)
 smooth(ico(0.14, (OFF.x - 0.38, HY, OFF.z + 0.86), WARM, sub=2))
 ring(0, R, 0.2, (0, HY + 2.0, 0), BRASS2)
 for k in range(24):
@@ -134,7 +135,7 @@ cd.dof.aperture_fstop = 2.4
 
 def path(t):
     u = sm(t)
-    y = lerp(-13 if PORTRAIT else -11, HY - 2.6, u)
+    y = lerp(-13 if PORTRAIT else -11, HY - 3.6, u)
     lane = OFF * sm(t / 0.35)
     p = Vector((lane.x, y, lane.z))
     return p, p + Vector((0, 6, 0)) + (Vector((-0.2, 0, 0.1)) if t > 0.85 else Vector((0, 0, 0)))
