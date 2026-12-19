@@ -17,6 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
     steps:
+      - uses: actions/cache@v4
+        with: { path: ~/bl.tar.xz, key: 'blender-${{ inputs.blender }}-v1' }
+      - name: Blender (once, cached for all render jobs)
+        run: |
+          if [ ! -s "$HOME/bl.tar.xz" ]; then
+            V="Blender${{ inputs.blender }}"
+            for try in 1 2 3; do
+              for M in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://ftp.nluug.nl/pub/graphics/blender/release https://mirror.clarkson.edu/blender/release; do
+                F=$(curl -fsSL --retry 3 "$M/$V/" | grep -oE 'blender-[0-9.]+-linux-x64\.tar\.xz' | sort -uV | tail -1)
+                [ -n "$F" ] && curl -fsSL --retry 3 --retry-delay 5 -o "$HOME/bl.tar.xz" "$M/$V/$F" && { echo "Got $M/$V/$F"; break 2; }
+                echo "failed: $M"
+              done
+              sleep 20
+            done
+          fi
+          test -s "$HOME/bl.tar.xz"
       - id: m
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -39,17 +55,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/blender }
+      - uses: actions/cache/restore@v4
+        with: { path: ~/bl.tar.xz, key: 'blender-${{ inputs.blender }}-v1' }
       - name: Blender
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 webp >/dev/null
-          V="Blender${{ inputs.blender }}"
-          for try in 1 2 3 4; do
-            F=$(curl -fsSL --retry 6 --retry-all-errors "https://download.blender.org/release/$V/" | grep -oE 'blender-[0-9.]+-linux-x64\.tar\.xz' | sort -uV | tail -1)
-            echo "Using $V/$F (try $try)"
-            curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/bl.tar.xz" "https://download.blender.org/release/$V/$F" && tar -xJf "$RUNNER_TEMP/bl.tar.xz" -C "$RUNNER_TEMP" && break
-            sleep 15
-          done
-          ls -d $RUNNER_TEMP/blender-*/ >/dev/null
+          if [ ! -s "$HOME/bl.tar.xz" ]; then
+            V="Blender${{ inputs.blender }}"
+            for try in 1 2 3; do
+              for M in https://download.blender.org/release https://mirrors.ocf.berkeley.edu/blender/release https://ftp.nluug.nl/pub/graphics/blender/release https://mirror.clarkson.edu/blender/release; do
+                F=$(curl -fsSL --retry 3 "$M/$V/" | grep -oE 'blender-[0-9.]+-linux-x64\.tar\.xz' | sort -uV | tail -1)
+                [ -n "$F" ] && curl -fsSL --retry 3 --retry-delay 5 -o "$HOME/bl.tar.xz" "$M/$V/$F" && { echo "Got $M/$V/$F"; break 2; }
+                echo "failed: $M"
+              done
+              sleep 20
+            done
+          fi
+          test -s "$HOME/bl.tar.xz"
+          tar -xJf "$HOME/bl.tar.xz" -C "$RUNNER_TEMP"
           echo "BL=$(ls -d $RUNNER_TEMP/blender-*/)blender" >> "$GITHUB_ENV"
       - name: Render
         env: { FMT: '${{ matrix.fmt }}', FRAMES: '${{ matrix.frames }}', SAMPLES: '${{ inputs.samples }}' }
