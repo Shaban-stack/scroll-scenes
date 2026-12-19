@@ -11,10 +11,10 @@ GOLD = mat('gold', (0.98, 0.74, 0.36), 0.22, 1.0)
 GOLDLEAF = bumpy(mat('goldleaf', (0.95, 0.70, 0.32), 0.35, 1.0), 40, 0.4, (0.8, 0.55, 0.2), 4)
 ROSES = [bumpy(mat('r%d' % i, c, 0.5, sss=0.35), 18, 0.5, None, 3) for i, c in enumerate([(0.95, 0.55, 0.60), (0.98, 0.78, 0.72), (0.96, 0.93, 0.88), (0.80, 0.30, 0.40)])]
 LEAF = mat('leaf', (0.25, 0.40, 0.22), 0.5, sss=0.2)
-LINEN = bumpy(mat('linen', (0.92, 0.89, 0.84), 0.8), 80, 0.1)
+LINEN = bumpy(mat('linen', (0.62, 0.56, 0.50), 0.85), 80, 0.1)
 STAND = mat('stand', (0.9, 0.88, 0.85), 0.2, 0.9)
 FLOOR = mat('floor', (0.06, 0.04, 0.04), 0.3)
-WALL = mat('wall', (0.20, 0.10, 0.08), 0.8)
+WALL = mat('wall', (0.08, 0.035, 0.03), 0.9)
 BOKEH = [mat('b%d' % i, (1, 1, 1), 0.5, emit=c, estr=14) for i, c in enumerate([(1.0, 0.72, 0.42), (1.0, 0.60, 0.35), (1.0, 0.85, 0.65)])]
 CRYSTAL = mat('crystal', (1, .9, .8), 0.5, emit=(1.0, 0.80, 0.55), estr=20)
 FLAME = mat('flame', (1, .8, .4), 0.5, emit=(1.0, 0.65, 0.25), estr=26)
@@ -94,7 +94,7 @@ for cx, cy in ((-12, 14), (13, 12), (-14, -12), (12, -15), (0, 22), (22, 0), (-2
 for i in range(400):
     a = random.uniform(0, 2 * math.pi); r = random.uniform(16, 30)
     sph(random.uniform(0.05, 0.12), (r * math.cos(a), r * math.sin(a), random.uniform(1.5, 12)), BOKEH[i % 3], seg=6)
-key = light('AREA', (4, -5, 9), 900, (1.0, 0.85, 0.7), 4); key.rotation_euler = (math.radians(40), 0, math.radians(38))
+key = light('AREA', (4, -5, 9), 650, (1.0, 0.85, 0.7), 4); key.rotation_euler = (math.radians(40), 0, math.radians(38))
 rim = light('AREA', (-4, 6, 6), 500, (1.0, 0.6, 0.35), 3); rim.rotation_euler = (math.radians(-55), 0, math.radians(215))
 cd.dof.aperture_fstop = 2.0
 
@@ -104,7 +104,7 @@ def path(t):
     a = math.radians(-70) + u * 1.2 * 2 * math.pi
     zc = lerp(zt + 4.5, TABLE + 1.8, u)
     R = lerp(3.0, 9.6 if PORTRAIT else 8.6, sm(t * 1.1))
-    zl = lerp(zt + 0.6, TABLE + 2.2, sm((t - 0.05) / 0.95))
+    zl = lerp(zt + 0.6, TABLE + (2.4 if PORTRAIT else 3.6), sm((t - 0.05) / 0.95))
     return Vector((R * math.cos(a), R * math.sin(a), zc)), Vector((0, 0, zl))
 
 
