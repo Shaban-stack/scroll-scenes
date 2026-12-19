@@ -5,8 +5,10 @@ Blender -b -P balloons.py -- <out> <f0> <f1>   env FMT, FRAMES, SAMPLES, NFRAMES
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
-CLOUD = mat('cloud', (1.0, 0.96, 0.94), 0.9, sss=0.6)
-CLOUD2 = mat('cloud2', (1.0, 0.88, 0.82), 0.9, sss=0.6)
+CLOUD = mat('cloud', (1.0, 0.96, 0.94), 0.9, sss=0.6, emit=(1.0, 0.93, 0.88), estr=0.45)
+CLOUD2 = mat('cloud2', (1.0, 0.88, 0.82), 0.9, sss=0.6, emit=(1.0, 0.84, 0.76), estr=0.45)
+RUNNER = mat('runner', (0.96, 0.80, 0.78), 0.8)
+GOLD = mat('gold', (0.85, 0.62, 0.28), 0.3, metal=1.0)
 GRASS = bumpy(mat('grass', (0.18, 0.36, 0.10), 0.9), 0.6, 0.2, (0.30, 0.44, 0.12), 4)
 HILL = bumpy(mat('hill', (0.14, 0.30, 0.10), 0.9), 0.3, 0.2, (0.24, 0.38, 0.12), 4)
 WATER = bumpy(mat('water', (0.20, 0.40, 0.55), 0.04), 0.5, 0.08, None, 5)
@@ -19,7 +21,7 @@ FLAME = mat('flame', (1, .8, .4), 0.5, emit=(1.0, 0.6, 0.2), estr=20)
 PAL = [((0.85, 0.10, 0.12), (0.98, 0.80, 0.20)), ((0.10, 0.35, 0.70), (0.98, 0.96, 0.92)), ((0.95, 0.45, 0.10), (0.55, 0.10, 0.45)),
        ((0.10, 0.55, 0.40), (0.98, 0.85, 0.30)), ((0.92, 0.40, 0.55), (0.98, 0.96, 0.92)), ((0.40, 0.15, 0.55), (0.98, 0.65, 0.20))]
 PMATS = [(mat('pa%d' % i, a, 0.55, sss=0.15), mat('pb%d' % i, b, 0.55, sss=0.15)) for i, (a, b) in enumerate(PAL)]
-glow(FLAME)
+glow(FLAME, CLOUD, CLOUD2)
 world((0.20, 0.36, 0.70), (0.95, 0.66, 0.50), (1.0, 0.80, 0.55), 1.1, 0.48, 0.55, 0.75)
 sun = light('SUN', (0, 0, 50), 4.0, (1.0, 0.78, 0.55), 0.03); sun.rotation_euler = (math.radians(72), 0, math.radians(200))
 
@@ -55,14 +57,16 @@ for i in range(260):
     s = random.uniform(2.0, 4.5); cyl(0.3, s, (x, y, s / 2), TRUNK, v=6); smooth(ico(s * 0.6, (x, y, s * 1.15), TREE[i % 2], sub=2))
 # the meadow ceremony: aisle, chairs, flower arch
 AY = 46.0
-box((2.2, 26, 0.03), (0, AY - 14, 0.02), WHITE)
-for row in range(10):
-    y = AY - 24 + row * 2.0
+box((1.4, 15, 0.03), (0, AY - 8, 0.02), RUNNER)
+for row in range(6):
+    y = AY - 13 + row * 1.9
     for side in (-1, 1):
-        for c in range(4):
-            x = side * (1.8 + c * 0.9)
-            box((0.6, 0.6, 0.06), (x, y, 0.55), WHITE); box((0.6, 0.06, 0.6), (x, y + 0.28, 0.85), WHITE)
-            for lx in (-0.25, 0.25): cyl(0.03, 0.55, (x + lx, y, 0.27), WHITE, v=6)
+        for c in range(3):
+            x = side * (1.5 + c * 0.85)
+            box((0.46, 0.44, 0.05), (x, y, 0.46), WHITE)
+            for lx in (-0.2, 0.2):
+                cyl(0.025, 0.46, (x + lx, y - 0.19, 0.23), GOLD, v=6); cyl(0.025, 1.0, (x + lx, y + 0.2, 0.5), GOLD, v=6)
+            for hz in (0.72, 0.86, 1.0): box((0.42, 0.03, 0.03), (x, y + 0.2, hz), GOLD)
     for side in (-1, 1):
         for k in range(6): sph(0.16, (side * 1.3 + random.gauss(0, .08), y + random.gauss(0, .1), 0.15 + random.uniform(0, .1)), FLOW[k % 4], seg=8)
 for k in range(140):
@@ -72,18 +76,14 @@ for k in range(140):
     sph(0.22, p + Vector((random.gauss(0, .25), random.gauss(0, .25), random.gauss(0, .2))), TREE[k % 2], scale=(1, 0.6, 0.4), seg=6)
 
 # clouds: a layer of puffy clusters around z 34-44, leaving a gap along the camera's descent
-GAP = lambda x, y: math.hypot(x - 0.0, (y - 2.0) * 0.8) < 27
-for i in range(150):
-    x, y = random.uniform(-140, 140), random.uniform(-80, 220)
+GAP = lambda x, y: math.hypot(x - 0.0, (y - 14.0) * 0.9) < 18
+for i in range(260):
+    x, y = random.uniform(-150, 150), random.uniform(-90, 240)
     if GAP(x, y): continue
-    z = random.uniform(34, 42); n = random.randint(4, 8)
+    z = random.uniform(36, 43); n = random.randint(4, 8)
     for k in range(n):
         s = random.uniform(4, 9)
         smooth(ico(s, (x + random.uniform(-9, 9), y + random.uniform(-6, 6), z + random.uniform(-1, 3)), CLOUD if k % 3 else CLOUD2, sub=2)).scale = (1.3, 1, 0.62)
-for i in range(30):                                                      # a few wisps lower down
-    x, y = random.uniform(-80, 80), random.uniform(30, 160)
-    if abs(x) < 14: continue
-    smooth(ico(random.uniform(3, 6), (x, y, random.uniform(14, 24)), CLOUD, sub=2)).scale = (2.2, 1, 0.45)
 
 # balloons above and below the clouds
 balloons = []
@@ -94,11 +94,11 @@ for i, (x, y, z, r) in enumerate(SPOTS):
 cd.dof.aperture_fstop = 5.6
 cd.lens = 22 if PORTRAIT else 26
 
-K = [(0.00, (0, -34, 70), (3, 20, 63)),
-     (0.30, (0, -14, 58), (0, 20, 44)),
-     (0.55, (0, -2, 34), (0, 30, 14)),
-     (0.80, (0, 10, 12), (0, 40, 4)),
-     (1.00, (0, 20, 3.6), (0, 46, 3.4))]
+K = [(0.00, (0, -30, 62), (4, 40, 64)),
+     (0.30, (0, -6, 56), (0, 26, 44)),
+     (0.55, (0, 6, 36), (0, 30, 14)),
+     (0.80, (0, 16, 12), (0, 40, 3)),
+     (1.00, (0, 26, 3.2), (0, 46, 2.6))]
 
 
 def path(t):
