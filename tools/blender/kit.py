@@ -106,6 +106,33 @@ def sm(t): t = max(0, min(1, t)); return t * t * (3 - 2 * t)
 def lerp(a, b, u): return a + (b - a) * u
 def vlerp(a, b, u): return Vector(a).lerp(Vector(b), u)
 
+def inst(src, loc, rot=(0, 0, 0), s=1.0):
+    """Linked copy of src (shares the mesh, so thousands are cheap); scale is relative to src's scale."""
+    o = src.copy(); o.location = loc; o.rotation_euler = rot; o.scale = tuple(v * s for v in src.scale); sc.collection.objects.link(o); return o
+
+
+def glow(*ms):
+    """Emissive materials that should glow without being sampled as lights (many small emitters render much faster)."""
+    for m in ms: m.cycles.emission_sampling = 'NONE'
+
+
+def keys(K, t):
+    """Smooth camera keyframes: K = [(t, cam_pos, look_at), ...] -> (pos, look) at time t."""
+    for i in range(len(K) - 1):
+        t0, p0, l0 = K[i]; t1, p1, l1 = K[i + 1]
+        if t <= t1:
+            u = sm((t - t0) / (t1 - t0)); return vlerp(p0, p1, u), vlerp(l0, l1, u)
+    return Vector(K[-1][1]), Vector(K[-1][2])
+
+
+def parent(o, par):
+    o.parent = par; return o
+
+
+def empty(loc=(0, 0, 0)):
+    e = bpy.data.objects.new('e', None); e.location = loc; sc.collection.objects.link(e); return e
+
+
 cd = bpy.data.cameras.new('cam'); cd.lens = 24 if PORTRAIT else 28; cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 36
 cd.dof.use_dof = True; cd.dof.aperture_fstop = 4.5; cd.dof.focus_distance = 10
 cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam
