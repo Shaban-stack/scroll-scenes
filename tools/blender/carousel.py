@@ -38,12 +38,12 @@ for i in range(12):
     pnl = _m(box((0.42, 0.04, 2.6), (1.07 * math.cos(a), 1.07 * math.sin(a), 2.2), MIRROR, rot=(0, 0, a + math.pi / 2)))
     for k in range(5): _m(sph(0.045, (1.12 * math.cos(a), 1.12 * math.sin(a), 1.1 + k * 0.55), BULB, seg=6))
 # canopy: striped cone + scalloped rim with bulbs
-roof = _m(cone(4.6, 1.8, (0, 0, 4.75), RED, v=24)); roof.data.materials.append(WHITE)
+roof = _m(cone(4.6, 1.8, (0, 0, 4.75), RED, v=32)); roof.data.materials.append(WHITE)
 for i, p in enumerate(roof.data.polygons): p.material_index = i % 2
 _m(cyl(4.5, 0.7, (0, 0, 3.7), CREAM, v=48)); _m(cyl(4.55, 0.1, (0, 0, 4.05), GOLD, v=48)); _m(cyl(4.55, 0.1, (0, 0, 3.35), GOLD, v=48))
 for i in range(24):
     a = 2 * math.pi * (i + .5) / 24
-    _m(sph(0.42, (4.5 * math.cos(a), 4.5 * math.sin(a), 3.3), RED if i % 2 else WHITE, scale=(1, 1, 0.55), seg=12))
+    _m(smooth(sph(0.42, (4.5 * math.cos(a), 4.5 * math.sin(a), 3.3), RED if i % 2 else WHITE, scale=(1, 1, 0.55), seg=16)))
 for i in range(48):
     a = 2 * math.pi * i / 48; _m(sph(0.06, (4.58 * math.cos(a), 4.58 * math.sin(a), 3.72), BULB if i % 3 else BULB2, seg=6))
 for i in range(24):                                                # bulbs along the roof ribs
@@ -113,8 +113,8 @@ cd.dof.aperture_fstop = 2.8
 
 def path(t):
     a = math.radians(lerp(-300, -90, sm(t)))                          # orbit counter-clockwise, ending front-on at -y (Ferris wheel behind)
-    R = lerp(13.5 if PORTRAIT else 12, 9.0 if PORTRAIT else 8.2, sm(t))
-    h = lerp(1.4, 3.2, sm(t)) + 0.4 * math.sin(t * math.pi)
+    R = lerp(10.0 if PORTRAIT else 12.5, 7.2 if PORTRAIT else 9.6, sm(t))
+    h = lerp(2.0, 3.0, sm(t)) + 0.5 * math.sin(t * math.pi)
     return Vector((R * math.cos(a), R * math.sin(a), h)), Vector((0, 0, lerp(2.2, 2.9, t)))
 
 
