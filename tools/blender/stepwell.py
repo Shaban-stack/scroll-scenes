@@ -124,14 +124,13 @@ light('POINT', (0, 1.5, BOT + 1.8), 180, (1.0, 0.55, 0.25), 0.4)
 light('SUN', (0, 0, 40), 0.25, (0.6, 0.7, 1.0), 0.04).rotation_euler = (math.radians(35), 0, math.radians(160))
 cd.dof.aperture_fstop = 3.2
 
-K = [(0.00, (0, -S0 - 3, 4.5), (0, 0, -9)),
-     (0.30, (0, -s(3) + 0.8, -2.0), (0, 4, -9)),
-     (0.62, (3.0, -s(8) + 0.5, -7.2), (0, 3, -11)),
-     (1.00, (0, -s(12) + 0.6, BOT + 1.0), (0, 3.5, BOT + 1.6))]
-
-
 def path(t):
-    p, l = keys(K, t); return p, l
+    """Descend the south terraces: height follows the terrace slope (always ~1.4 above the steps), with an extra lift at the rim."""
+    u = sm(t)
+    y = lerp(-S0 - 0.5, -6.3, u)
+    z = -(y + S0) / D * H + 1.8 + 4.5 * (1 - sm(t / 0.35))
+    x = 2.2 * math.sin(math.pi * t)
+    return Vector((x, y, z)), Vector((0.4 * x, lerp(1.5, 3.5, u), lerp(-9.5, z - 0.3, sm((t - 0.2) / 0.8))))
 
 
 def animate(t, p, l):
