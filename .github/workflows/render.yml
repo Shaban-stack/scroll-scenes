@@ -1,0 +1,57 @@
+# Cloud renders for scroll-scene wedding invitation backgrounds.
+# Run: gh workflow run render.yml -f scene=love_express -f name=train [-f frames=0,50,100] [-f samples=24] [-f shards=12]
+# Output: one artifact per shard with <fmt>/NNN.webp (540x960 portrait "p", 960x540 landscape "l").
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      scene: { description: 'script in tools/blender (no .py)', required: true }
+      name: { description: 'output name, e.g. train', required: true }
+      frames: { description: 'test frames, e.g. 0,50,100 (empty = all 0-179)', required: false, default: '' }
+      samples: { description: 'Cycles samples', required: false, default: '24' }
+      shards: { description: 'parallel jobs per format for a full render', required: false, default: '12' }
+      formats: { description: 'portrait,landscape', required: false, default: 'portrait,landscape' }
+      blender: { description: 'Blender series', required: false, default: '5.3' }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: '${{ steps.m.outputs.matrix }}' }
+    steps:
+      - id: m
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          fr = "${{ inputs.frames }}".strip(); fm = "${{ inputs.formats }}".split(','); n = int("${{ inputs.shards }}")
+          inc = []
+          for f in fm:
+              if fr: inc.append({'fmt': f, 'f0': 0, 'f1': 179, 'frames': fr, 'id': f + '-test'})
+              else:
+                  for i in range(n):
+                      a = 180 * i // n; b = 180 * (i + 1) // n - 1
+                      inc.append({'fmt': f, 'f0': a, 'f1': b, 'frames': '', 'id': '%s-%02d' % (f, i)})
+          print('matrix=' + json.dumps({'include': inc}))
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { fail-fast: false, matrix: '${{ fromJSON(needs.plan.outputs.matrix) }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/blender }
+      - name: Blender
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 webp >/dev/null
+          V="Blender${{ inputs.blender }}"
+          F=$(curl -fsSL --retry 6 --retry-all-errors "https://download.blender.org/release/$V/" | grep -oE 'blender-[0-9.]+-linux-x64\.tar\.xz' | sort -uV | tail -1)
+          echo "Using $V/$F"; curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o "$RUNNER_TEMP/bl.tar.xz" "https://download.blender.org/release/$V/$F" && tar -xJf "$RUNNER_TEMP/bl.tar.xz" -C "$RUNNER_TEMP"
+          echo "BL=$(ls -d $RUNNER_TEMP/blender-*/)blender" >> "$GITHUB_ENV"
+      - name: Render
+        env: { FMT: '${{ matrix.fmt }}', FRAMES: '${{ matrix.frames }}', SAMPLES: '${{ inputs.samples }}' }
+        run: |
+          "$BL" -b -P tools/blender/${{ inputs.scene }}.py -- "$RUNNER_TEMP/png" ${{ matrix.f0 }} ${{ matrix.f1 }} 2>&1 | grep -E "Error|Traceback|DONE|Fra:.*Sample 1/" | tail -40
+          d=out/$( [ "$FMT" = portrait ] && echo p || echo l ); mkdir -p $d
+          for f in "$RUNNER_TEMP"/png/f_*.png; do b=$(basename $f .png); cwebp -quiet -q 66 -m 4 "$f" -o "$d/${b#f_}.webp"; done
+          ls $d | wc -l; test -n "$(ls $d)"
+      - uses: actions/upload-artifact@v4
+        with: { name: '${{ inputs.name }}-${{ matrix.id }}', path: out, retention-days: 5 }
