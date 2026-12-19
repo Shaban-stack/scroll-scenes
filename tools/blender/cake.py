@@ -23,7 +23,7 @@ world((0.03, 0.015, 0.012), (0.05, 0.025, 0.02), (0.08, 0.04, 0.03), 0.6, 0.47, 
 
 TABLE = 0.0
 TIERS = [(3.0, 1.5), (2.45, 1.4), (1.95, 1.3), (1.45, 1.2), (1.0, 1.1)]   # radius, height
-box((14, 14, 1), (0, 0, TABLE - 0.5), LINEN)
+cyl(8.5, 2.2, (0, 0, TABLE - 1.1), LINEN, v=96)
 cyl(3.5, 0.25, (0, 0, TABLE + 0.125), STAND, v=64); cyl(3.3, 0.06, (0, 0, TABLE + 0.28), GOLD, v=64)
 pearl = sph(0.055, (0, 0, -300), PEARL, seg=8); smooth(pearl)
 z = TABLE + 0.25; tops = []
@@ -48,12 +48,18 @@ for k, (r, h) in enumerate(TIERS):
 # sugar roses cascading in a spiral from the top tier down to the base
 roses = []
 def rose(p, s, m):
-    o = smooth(ico(s, p, m, sub=3)); o.scale = (1, 1, 0.75)
-    for k in range(5):                                                     # outer petals
-        a = k * 2 * math.pi / 5 + random.uniform(-.2, .2)
-        pt = smooth(sph(s * 0.6, (p[0] + s * 0.75 * math.cos(a), p[1] + s * 0.75 * math.sin(a), p[2] - s * 0.2), m, scale=(1, 0.45, 0.8), seg=10))
-        pt.rotation_euler = (0.4, 0, a + math.pi / 2)
-    return o
+    """A sugar rose facing outward from the cake axis: a tight bud and two rings of cupped petals."""
+    out = Vector((p[0], p[1], 0)).normalized() if (p[0] or p[1]) else Vector((0, 0, 1))
+    e = empty(p); e.rotation_euler = out.to_track_quat('Z', 'Y').to_euler()
+    parent(smooth(sph(s * 0.42, (0, 0, s * 0.15), m, scale=(1, 1, 1.3), seg=12)), e)
+    for ring_i, (n, rr, sz, tilt) in enumerate(((5, 0.38, 0.5, 0.5), (7, 0.72, 0.62, 1.0))):
+        for k in range(n):
+            a = 2 * math.pi * (k + 0.5 * ring_i) / n
+            pt = smooth(sph(s * sz, (s * rr * math.cos(a), s * rr * math.sin(a), 0), m, scale=(1, 0.35, 0.75), seg=10))
+            pt.rotation_euler = (tilt, 0, a + math.pi / 2); parent(pt, e)
+    return e
+
+
 for i in range(70):
     u = i / 69
     a = u * 2.6 * math.pi + random.uniform(-.15, .15)
@@ -95,15 +101,15 @@ cd.dof.aperture_fstop = 2.0
 
 def path(t):
     u = sm(t)
-    a = math.radians(-70) + u * 1.55 * 2 * math.pi
-    zc = lerp(zt + 4.2, TABLE + 1.4, u)
-    R = lerp(2.2, 7.2 if PORTRAIT else 6.4, sm(t * 1.15))
+    a = math.radians(-70) + u * 1.2 * 2 * math.pi
+    zc = lerp(zt + 4.5, TABLE + 1.8, u)
+    R = lerp(3.0, 9.6 if PORTRAIT else 8.6, sm(t * 1.1))
     zl = lerp(zt + 0.6, TABLE + 2.2, sm((t - 0.05) / 0.95))
     return Vector((R * math.cos(a), R * math.sin(a), zc)), Vector((0, 0, zl))
 
 
 def animate(t, p, l):
-    cd.dof.focus_distance = (Vector((l.x, l.y, l.z)) - p).length * 0.8
+    cd.dof.focus_distance = max(2.0, (Vector((l.x, l.y, l.z)) - p).length - 2.2)
 
 
 run(path, animate, glare=0.65, threshold=0.9)
