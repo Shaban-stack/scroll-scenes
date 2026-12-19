@@ -131,10 +131,13 @@ for i in range(40):
     cyl(0.25, s, (x, y, s / 2), TRUNK, v=8); smooth(ico(s * 0.55, (x, y, s * 1.1), LEAVES[i % 3], sub=2))
 cd.dof.aperture_fstop = 3.5
 
-K = [(0.00, (0.3, -3.2, 1.3), (0, 8, 2.4)),
-     (0.38, (1.3, 5.0, 3.0), (0, 13, 2.2)),
-     (0.72, (0.6, 11.5, 6.4), (0, 17.5, 1.4)),
+K = [(0.00, (0.3, 0.6, 1.5), (0, 10, 2.6)),
+     (0.38, (1.9, 6.0, 3.2), (0, 14, 2.2)),
+     (0.72, (1.8, 11.2, 6.6), (0, 17.5, 1.4)),
      (1.00, (0.0, 14.8, 7.9), (0, 21.0, 1.2))]
+for _o in bpy.data.objects:                       # smooth every sphere-ish mesh (flowers, leaves, bushes)
+    if _o.type == 'MESH' and _o.data.name.startswith(('Sphere', 'Icosphere')):
+        for _p in _o.data.polygons: _p.use_smooth = True
 
 
 def path(t):
