@@ -7,7 +7,7 @@ from kit import *
 from mathutils import Matrix
 from contextlib import contextmanager
 
-S = int(os.environ.get('SIZE', 1200)); sc.render.resolution_x = sc.render.resolution_y = S
+S = int(os.environ.get('SIZE', 1080)); sc.render.resolution_x = sc.render.resolution_y = S
 sc.render.film_transparent = True; sc.render.image_settings.color_mode = 'RGBA'; sc.cycles.max_bounces = 7
 try: sc.view_settings.look = 'None'; sc.view_settings.view_transform = 'Khronos PBR Neutral'
 except Exception as e: print('Error view', e); sc.view_settings.view_transform = 'Standard'
@@ -31,13 +31,13 @@ glow(FLAME, SCREEN, PRINT, *LANT)
 
 groups = []
 @contextmanager
-def grp(t0, dur, pivot, kind='pop'):
+def grp(t0, dur, pivot, gain=1.0, shift=(0, 0, 0)):
     """Everything made inside grows out of `pivot` between frames t0 and t0 + dur."""
     before = set(sc.collection.objects); yield
     e = empty(pivot); inv = Matrix.Translation(-Vector(pivot)); new = [o for o in sc.collection.objects if o not in before and o is not e]
     for o in new:
         if o.parent is None: o.parent = e; o.matrix_parent_inverse = inv
-    groups.append((t0, dur, e, new, kind))
+    groups.append((t0, dur, e, new, gain)); e.location = Vector(pivot) + Vector(shift)
 
 
 def surf(fn, nu, nv, mats, mi=None, wrap=True, thick=0.0, loc=(0, 0, 0), rot=(0, 0, 0), s=1.0):
@@ -128,7 +128,7 @@ with grp(6, 16, (0, CY, Z)):
     rbox(1.9, 1.0, .17, .15, (0, CY - 3.1, Z), CREAM, .03)
 with grp(18, 18, (0, CY - 3, Z)):
     rbox(1.55, 3.0, .03, .06, (0, -2.6, Z), RED, .01); rbox(1.75, 3.1, .02, .06, (0, -2.6, Z), GOLD, .005)
-PX, PY, PH = 2.62, 2.05, 4.35; ZR = T2 + PH
+PX, PY, PH = 2.62, 2.05, 4.95; ZR = T2 + PH
 for i, (sx, sy) in enumerate(((-1, 1), (1, 1), (-1, -1), (1, -1))):
     x, y = sx * PX, CY + sy * PY
     with grp(16 + i * 3, 18, (x, y, T2)):
@@ -156,16 +156,16 @@ for i, sx in enumerate((-1, 1)):   # tied-back curtains
             a = TAU * u; pin = 1 - .74 * math.exp(-((v - .56) / .17) ** 2); w = .62 * pin * (1 - .1 * v); f = 1 + .13 * math.cos(11 * a); return (-sx * (.42 * (1 - abs(v - .56) * 1.3) * -1 + .3) + w * f * math.cos(a), .2 * pin * f * math.sin(a), -v * (PH - .1))
         surf(cur, 132, 44, PINK, loc=(sx * PX, CY - PY - .16, ZR + .02)); o = torus(.19, .05, (sx * PX - sx * (.3 - .42), CY - PY - .16, ZR - .56 * PH), GOLD); o.scale = (1, .6, 1.6)
 with grp(56, 20, (0, CY - PY, ZR)):
-    for x0, x1, sg in ((-2.4, 0, .75), (0, 2.4, .75)): garland((x0, CY - PY - .32, ZR - .32), (x1, CY - PY - .32, ZR - .32), sg, .12, 'oowooy')
-    for x, n in ((0, 8), (-1.2, 5), (1.2, 5)):
-        z0 = ZR - .4 if x == 0 else ZR - 1.1
+    for x0, x1, sg in ((-2.4, 0, .42), (0, 2.4, .42)): garland((x0, CY - PY - .32, ZR - .32), (x1, CY - PY - .32, ZR - .32), sg, .12, 'oowooy')
+    for x, n in ((0, 4), (-1.2, 2), (1.2, 2)):
+        z0 = ZR - .4 if x == 0 else ZR - .8
         for k in range(n): pom('oyw'[k % 3], (x, CY - PY - .32, z0 - k * .15), .09)
 
-rng = random.Random(5); RC = Vector((0, CY + 1.55, T2 + 2.15))   # the flower ring behind the couple
+rng = random.Random(5); RC = Vector((0, CY + 1.55, T2 + 2.75))   # the flower ring behind the couple
 for s in range(6):
     with grp(46 + s * 3, 14, (RC.x + 1.8 * math.cos(TAU * s / 6 - 1.57), RC.y, RC.z + 1.8 * math.sin(TAU * s / 6 - 1.57))):
         for k in range(34):
-            a = TAU * (s + k / 34) / 6 - 1.57; R = 1.82 + rng.uniform(-.2, .2); r = rng.uniform(.12, .27)
+            a = TAU * (s + k / 34) / 6 - 1.57; R = 1.95 + rng.uniform(-.2, .2); r = rng.uniform(.12, .27)
             pom(rng.choice('pprrwwoy'), (RC.x + R * math.cos(a), RC.y + rng.uniform(-.2, .12), RC.z + R * math.sin(a)), r)
             if k % 2 == 0: o = sph(.24, (RC.x + (R + rng.choice((-.3, .3))) * math.cos(a), RC.y + .05, RC.z + (R + .1) * math.sin(a)), rng.choice((LEAF, LEAF2)), (1, .4, .16), 12); o.rotation_euler = (rng.uniform(0, 6), rng.uniform(0, 6), rng.uniform(0, 6)); smooth(o)
 
@@ -179,7 +179,7 @@ def face(x, y, z, r):
         tube([(x + s * .07, F + .005, z + .125), (x + s * .14, F + .015, z + .15), (x + s * .205, F + .05, z + .125)], .011, HAIR)
     tube([(x + k * .03, F - .002 + abs(k) * .006, z - .115 + .011 * k * k) for k in (-2, -1, 0, 1, 2)], .0135, RED); smooth(sph(.03, (x, F - .012, z - .025), SKIN, seg=12))
 BY = CY - .75
-with grp(62, 22, (-.62, BY, T2)):
+with grp(62, 22, (-.62, BY, T2), 1.42, (-.26, -.72, 0)):
     X = -.62; L = (X, BY, T2)
     for s in (-1, 1): smooth(sph(.15, (X + s * .16, BY - .14, T2 + .07), PLUM, (.8, 1.35, .5), 16))
     lathe([(.38, .1), (.44, .14), (.41, .55), (.335, 1.02), (.36, 1.36), (.3, 1.56), (.15, 1.66), (.14, 1.74)], CREAM, loc=L)
@@ -195,7 +195,7 @@ with grp(62, 22, (-.62, BY, T2)):
     tube([(X - .33, BY, T2 + 1.47), (X - .52, BY - .06, T2 + 1.15), (X - .44, BY - .3, T2 + .96), (X - .3, BY - .42, T2 + 1.02)], .1, CREAM); smooth(sph(.1, (X - .26, BY - .45, T2 + 1.04), SKIN, seg=16))
     tube([(X + .33, BY, T2 + 1.47), (X + .48, BY - .08, T2 + 1.18), (X + .56, BY - .26, T2 + 1.02)], .1, CREAM); smooth(sph(.1, (X + .6, BY - .32, T2 + .99), SKIN, seg=16))
     for k in range(17): u = k / 16; a = math.pi * u; pom('or'[k % 2], (X - .27 * math.cos(a), BY - .22 - .2 * math.sin(a), T2 + 1.6 - .62 * math.sin(a)), .062)
-with grp(68, 22, (.68, BY, T2)):
+with grp(68, 22, (.68, BY, T2), 1.42, (.26, -.72, 0)):
     X = .68; L = (X, BY, T2)
     lathe([(.84, .02), (.83, .1), (.7, .4), (.48, .78), (.27, 1.06), (.245, 1.12)], [RED, GOLD], pleat=18, amp=.075, mi=lambda u, v: int(v < .1 or .2 < v < .25), loc=L)
     lathe([(.25, 1.1), (.275, 1.28), (.29, 1.42), (.24, 1.55), (.12, 1.62), (.12, 1.7)], TEAL, loc=L); torus(.262, .03, (X, BY, T2 + 1.11), GOLD)
@@ -276,7 +276,7 @@ petals = []; pr = random.Random(21)
 PT = [smooth(sph(.17, (0, 0, -40), m, (1, .68, .13), 12)) for m in (PINK, ROSE, MARI, CREAM)]
 for i in range(58):
     while True:
-        x, y = pr.uniform(-7.2, 7.2), pr.uniform(-8.6, 5.0)
+        x, y = pr.uniform(-6.6, 6.4), pr.uniform(-7.6, 5.0)
         if abs(x) > 4.7 or y < -8.7: break
     o = inst(PT[i % 4], (x, y, .03), s=pr.uniform(.7, 1.25)); petals.append((o, Vector((x, y, .035)), pr.uniform(92, 128), pr.uniform(5, 9), pr.uniform(0, TAU), pr.uniform(-.25, .25)))
 
@@ -289,9 +289,10 @@ area((-13, -13, 17), (0, 0, 2.5), 3600, (1, .95, .87), 7); area((14, -6, 9), (0,
 def back(u, s=1.55):   # easeOutBack
     u = max(0, min(1, u)) - 1; return 1 + (s + 1) * u ** 3 + s * u * u
 def animate(f):
-    for t0, dur, e, obs, kind in groups:
+    for t0, dur, e, obs, gain in groups:
         u = (f - t0) / dur; k = max(.0005, back(u)) if u > 0 else .0005
         e.scale = (lerp(.35, 1, min(1, u * 1.6)) * k if u < 1 else 1, lerp(.35, 1, min(1, u * 1.6)) * k if u < 1 else 1, k) if u > 0 else (.0005,) * 3
+        e.scale = tuple(c * gain for c in e.scale)
         for o in obs: o.hide_render = u <= 0
     for i, (fo, ph) in enumerate(flames): w = .07 * math.sin(f * .55 + ph) + .05 * math.sin(f * .93 + ph * 2); fo.scale.z = fo.scale.x * (1 + w * 1.5); fo.rotation_euler = (w * .8, w, 0)
     for e, p, t0, ph, parts in lanterns:
@@ -300,7 +301,7 @@ def animate(f):
         for o in parts: o.hide_render = u <= 0
     for o, p, t0, h, ph, d in petals:
         u = max(0, min(1, (f - t0) / 48)); o.hide_render = f < t0; q = 1 - u; o.location = p + Vector((math.sin(u * 9 + ph) * .7 * q, math.cos(u * 7 + ph) * .5 * q, h * q)); o.rotation_euler = (q * 5 * math.sin(ph) + .12 * math.cos(ph), q * 6 + .12 * math.sin(ph), ph + q * 3)
-    k = sm(f / 179); az = math.radians(lerp(31, 19, k)); el = math.radians(lerp(33, 24.5, k)); D = lerp(43, 39.5, k); tg = Vector((.15, -.35, 4.15))
+    k = sm(f / 179); az = math.radians(lerp(33, 20, k)); el = math.radians(lerp(33, 20.5, k)); D = lerp(41, 36.2, k); tg = Vector((.0, -.9, 3.75))
     cam.location = tg + Vector((-math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * D; cam.rotation_euler = (tg - cam.location).to_track_quat('-Z', 'Y').to_euler()
 
 cd.lens = 78; cd.dof.use_dof = False
