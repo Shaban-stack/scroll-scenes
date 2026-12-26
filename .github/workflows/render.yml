@@ -11,6 +11,7 @@ on:
       samples: { description: 'Cycles samples', required: false, default: '24' }
       shards: { description: 'parallel jobs per format for a full render', required: false, default: '12' }
       formats: { description: 'portrait,landscape', required: false, default: 'portrait,landscape' }
+      quality: { description: 'webp quality', required: false, default: '66' }
       blender: { description: 'Blender series', required: false, default: '5.3' }
 jobs:
   plan:
@@ -77,9 +78,9 @@ jobs:
       - name: Render
         env: { FMT: '${{ matrix.fmt }}', FRAMES: '${{ matrix.frames }}', SAMPLES: '${{ inputs.samples }}' }
         run: |
-          "$BL" -b -P tools/blender/${{ inputs.scene }}.py -- "$RUNNER_TEMP/png" ${{ matrix.f0 }} ${{ matrix.f1 }} 2>&1 | grep -E "Error|Traceback|DONE|Fra:.*Sample 1/" | tail -40
+          "$BL" -b -P tools/blender/${{ inputs.scene }}.py -- "$RUNNER_TEMP/png" ${{ matrix.f0 }} ${{ matrix.f1 }} 2>&1 | grep -E "Error|Traceback|line [0-9]+|DONE|Fra:.*Sample 1/" | tail -40
           d=out/$( [ "$FMT" = portrait ] && echo p || echo l ); mkdir -p $d
-          for f in "$RUNNER_TEMP"/png/f_*.png; do b=$(basename $f .png); cwebp -quiet -q 66 -m 4 "$f" -o "$d/${b#f_}.webp"; done
+          for f in "$RUNNER_TEMP"/png/f_*.png; do b=$(basename $f .png); cwebp -quiet -q ${{ inputs.quality }} -m 4 "$f" -o "$d/${b#f_}.webp"; done
           ls $d | wc -l; test -n "$(ls $d)"
       - uses: actions/upload-artifact@v4
         with: { name: '${{ inputs.name }}-${{ matrix.id }}', path: out, retention-days: 5 }
